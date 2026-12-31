@@ -1,3 +1,4 @@
+using Patchover.Core;
 using Patchover.Core.Compare;
 using Patchover.Core.Sync;
 using Patchover.Platform;
@@ -275,6 +276,63 @@ public class SyncEngineTests
         Assert.Equal("new", ws.ReadTarget("a.txt"));
         Assert.NotNull(preview);
         Assert.Equal("success", report.Status);
+    }
+
+    [Fact]
+    public void LeftoverTempDirectoryIsNotDeleted()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var leftover = Path.Combine(ws.Target, ".patchover-tmp-keep");
+        Directory.CreateDirectory(leftover);
+        File.WriteAllText(Path.Combine(leftover, "keep.txt"), "keep-me");
+
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Equal("keep-me", File.ReadAllText(Path.Combine(leftover, "keep.txt")));
+        Assert.Equal("new", ws.ReadTarget("a.txt"));
+    }
+
+    [Fact]
+    public void InterruptedDirectoryRenameIsRestored()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var hold = Path.Combine(ws.Target, ".patchover-rename-hold");
+        Directory.CreateDirectory(hold);
+        File.WriteAllText(Path.Combine(hold, "parked.txt"), "parked");
+        File.WriteAllLines(hold + ".json", ["Folder", "folder"]);
+
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Equal("parked", File.ReadAllText(Path.Combine(ws.Target, "Folder", "parked.txt")));
+        Assert.False(Directory.Exists(hold));
+    }
+
+    [Fact]
+    public void BackupRootSymlinkIsRejected()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var outside = Path.Combine(ws.Root, "outside-backup");
+        Directory.CreateDirectory(outside);
+        File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret");
+        var backup = Path.Combine(Path.GetDirectoryName(ws.Target)!, Path.GetFileName(ws.Target) + ".patchover-backup");
+        try
+        {
+            Directory.CreateSymbolicLink(backup, outside);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        var error = Assert.Throws<PatchoverException>(() =>
+            new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target }));
+        Assert.Contains("备份位置不是普通文件夹", error.Message);
+        Assert.Equal("old", ws.ReadTarget("a.txt"));
+        Assert.Equal("secret", File.ReadAllText(Path.Combine(outside, "secret.txt")));
     }
 
     [Fact]

@@ -172,7 +172,7 @@ Default ignores:
 - `$RECYCLE.BIN`
 - `System Volume Information`
 
-Patchover also ignores its own temporary files, `.patchover-tmp-*`.
+Patchover also ignores its own temporary files, `.patchover-tmp-*` and `.patchover-rename-*`.
 
 Rules use `.gitignore` syntax, including `!` negation and directory rules. Patchover reads the rules you pass in; it leaves `.gitignore` files in the tree unread. Ignored paths are excluded before file attributes are read.
 

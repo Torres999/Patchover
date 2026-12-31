@@ -54,7 +54,11 @@ public sealed class SyncEngine
     public IReadOnlyList<BackupVersionInfo> ListBackups(string target)
     {
         var real = ValidateTargetOnly(target);
-        return _backup.ListVersions(_backup.BackupRootFor(real));
+        var backupRoot = _backup.BackupRootFor(real);
+        var parent = Path.GetDirectoryName(real)
+            ?? throw new PatchoverException($"无法确定目标的父目录：{real}", ExitCode.UsageError, real);
+        _backup.EnsureBackupRootIsPlainDirectory(backupRoot, parent);
+        return _backup.ListVersions(backupRoot);
     }
 
     public (string Source, string Target) ValidateRoots(string source, string target)

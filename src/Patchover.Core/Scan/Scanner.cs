@@ -92,13 +92,13 @@ public sealed class Scanner
                     Path.Combine(absDir, child.Name));
             }
 
-            if (OperatingSystem.IsWindows() && PathUtil.IsReservedWindowsName(child.Name))
+            if (OperatingSystem.IsWindows() && PathUtil.HasUnsafeWindowsName(child.Name))
             {
                 throw new PatchoverException(
-                    $"不支持 Windows 保留名称：{child.Name}",
+                    $"不支持的 Windows 文件名：{child.Name}",
                     ExitCode.Aborted,
                     Path.Combine(absDir, child.Name),
-                    "请先重命名或移走 CON、NUL、COM1 这类名称后再试。");
+                    "请先重命名或移走保留名称，以及以空格或句点结尾的名称。");
             }
 
             var rel = relative.Length == 0 ? child.Name : relative + "/" + child.Name;

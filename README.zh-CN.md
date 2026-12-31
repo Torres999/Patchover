@@ -170,7 +170,7 @@ patchover --help
 - `$RECYCLE.BIN`
 - `System Volume Information`
 
-程序还会忽略自己产生的临时文件 `.patchover-tmp-*`。
+程序还会忽略自己产生的临时文件 `.patchover-tmp-*` 和 `.patchover-rename-*`。
 
 规则使用 `.gitignore` 语法，支持 `!` 取反和目录规则。Patchover 使用你传入的规则，目录树里的 `.gitignore` 文件保持原样、不会被读取。被忽略的路径在读取属性之前排除。
 

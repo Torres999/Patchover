@@ -23,7 +23,7 @@ public sealed class IgnoreRules
     public IgnoreRules(IEnumerable<string> patterns)
     {
         _rules = [];
-        foreach (var raw in BuiltInDefaults.Concat([".patchover-tmp-*"]).Concat(patterns))
+        foreach (var raw in BuiltInDefaults.Concat([".patchover-tmp-*", ".patchover-rename-*"]).Concat(patterns))
         {
             var line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#'))

@@ -31,13 +31,17 @@ public sealed class WindowsFileSystem : IFileSystem
         }
 
         var reparseTag = 0u;
-        if ((info.DwFileAttributes & Win32Native.FileAttributeReparsePoint) != 0
-            && Win32Native.GetFileInformationByHandleEx(
-                handle,
-                Win32Native.FileAttributeTagInfo,
-                out var tag,
-                (uint)Marshal.SizeOf<Win32Native.FileAttributeTagInfoData>()))
+        if ((info.DwFileAttributes & Win32Native.FileAttributeReparsePoint) != 0)
         {
+            if (!Win32Native.GetFileInformationByHandleEx(
+                    handle,
+                    Win32Native.FileAttributeTagInfo,
+                    out var tag,
+                    (uint)Marshal.SizeOf<Win32Native.FileAttributeTagInfoData>()))
+            {
+                throw NativeException.FromLastWin32(path, "读取文件信息");
+            }
+
             reparseTag = tag.ReparseTag;
         }
 

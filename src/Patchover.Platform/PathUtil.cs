@@ -6,7 +6,9 @@ public static class PathUtil
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     public static string NormalizeSeparators(string path) =>
-        path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+        OperatingSystem.IsWindows()
+            ? path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
+            : path;
 
     public static string TrimTrailingSeparators(string path)
     {
@@ -34,6 +36,11 @@ public static class PathUtil
 
     public static bool EqualsPath(string left, string right) =>
         string.Equals(TrimTrailingSeparators(left), TrimTrailingSeparators(right), Comparison);
+
+    public static bool HasUnsafeWindowsName(string name) =>
+        IsReservedWindowsName(name)
+        || name.EndsWith(' ')
+        || name.EndsWith('.');
 
     public static bool IsReservedWindowsName(string name)
     {

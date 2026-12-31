@@ -13,6 +13,36 @@ public sealed class BackupStore
     public string BackupRootFor(string targetRoot) =>
         Path.Combine(Path.GetDirectoryName(targetRoot)!, Path.GetFileName(targetRoot) + ".patchover-backup");
 
+    public void EnsureBackupRootIsPlainDirectory(string backupRoot, string parent)
+    {
+        var snap = _fs.Lstat(backupRoot);
+        if (snap.Kind == FileKind.Missing)
+        {
+            return;
+        }
+
+        if (snap.Kind != FileKind.Directory)
+        {
+            throw new PatchoverException(
+                $"备份位置不是普通文件夹：{backupRoot}",
+                ExitCode.Aborted,
+                backupRoot,
+                "请移走该位置上的文件或链接后再试。");
+        }
+
+        var parentReal = _fs.RealPath(parent);
+        var backupReal = _fs.RealPath(backupRoot);
+        var backupParent = Path.GetDirectoryName(backupReal);
+        if (string.IsNullOrEmpty(backupParent) || !PathUtil.EqualsPath(backupParent, parentReal))
+        {
+            throw new PatchoverException(
+                $"备份目录不在目标旁边：{backupRoot}",
+                ExitCode.Aborted,
+                backupRoot,
+                "请把备份目录放回目标同级位置。");
+        }
+    }
+
     public void EnsureBackupLocation(string targetRoot)
     {
         if (_fs.IsVolumeRoot(targetRoot))
@@ -38,6 +68,7 @@ public sealed class BackupStore
         }
 
         var backupRoot = BackupRootFor(targetRoot);
+        EnsureBackupRootIsPlainDirectory(backupRoot, parent);
         try
         {
             Directory.CreateDirectory(backupRoot);
@@ -53,6 +84,7 @@ public sealed class BackupStore
                 ex);
         }
 
+        EnsureBackupRootIsPlainDirectory(backupRoot, parent);
         var backupSnap = _fs.Lstat(backupRoot);
         if (backupSnap.DeviceId != targetSnap.DeviceId)
         {

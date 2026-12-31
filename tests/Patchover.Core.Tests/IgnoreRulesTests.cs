@@ -16,6 +16,7 @@ public class IgnoreRulesTests
         Assert.True(rules.IsIgnored("Thumbs.db", false));
         Assert.True(rules.IsIgnored("desktop.ini", false));
         Assert.True(rules.IsIgnored(".patchover-tmp-abc", false));
+        Assert.True(rules.IsIgnored(".patchover-rename-abc", true));
         Assert.False(rules.IsIgnored("readme.txt", false));
     }
 

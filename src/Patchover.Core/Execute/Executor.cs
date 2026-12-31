@@ -152,19 +152,22 @@ public sealed class Executor
 
     private void CleanupTempRecursive(string path, DirectoryEntry entry)
     {
+        if (entry.Name.StartsWith(".patchover-rename-", StringComparison.Ordinal))
+        {
+            RecoverRenameHold(path, entry.Name);
+            return;
+        }
+
         if (entry.Name.StartsWith(".patchover-tmp-", StringComparison.Ordinal))
         {
             var snap = _fs.Lstat(path);
             if (snap.Kind == FileKind.Directory)
             {
-                PlatformFileSystem.PrepareDelete(path);
-                Directory.Delete(path, recursive: true);
-            }
-            else
-            {
-                _fs.Unlink(path);
+                // Older runs parked live directories under this prefix. Leave them in place.
+                return;
             }
 
+            _fs.Unlink(path);
             return;
         }
 
@@ -174,6 +177,50 @@ public sealed class Executor
             {
                 CleanupTempRecursive(Path.Combine(path, child.Name), child);
             }
+        }
+    }
+
+    private void RecoverRenameHold(string path, string name)
+    {
+        var snap = _fs.Lstat(path);
+        if (name.EndsWith(".json", StringComparison.Ordinal))
+        {
+            var hold = path[..^5];
+            if (!_fs.ExistsNoFollow(hold))
+            {
+                _fs.Unlink(path);
+            }
+
+            return;
+        }
+
+        if (snap.Kind != FileKind.Directory)
+        {
+            return;
+        }
+
+        var meta = path + ".json";
+        if (!File.Exists(meta))
+        {
+            return;
+        }
+
+        var lines = File.ReadAllLines(meta);
+        if (lines.Length == 0 || string.IsNullOrWhiteSpace(lines[0]))
+        {
+            return;
+        }
+
+        var parent = Path.GetDirectoryName(path)!;
+        var original = Path.Combine(parent, lines[0]);
+        if (!_fs.ExistsNoFollow(original))
+        {
+            _fs.Rename(path, original);
+        }
+
+        if (File.Exists(meta) && _fs.ExistsNoFollow(original))
+        {
+            File.Delete(meta);
         }
     }
 
@@ -333,22 +380,32 @@ public sealed class Executor
 
         var dest = TargetPath(plan, source.RelativePath);
         var parent = Path.GetDirectoryName(target.AbsolutePath)!;
-        var temp = Path.Combine(parent, ".patchover-tmp-" + Guid.NewGuid().ToString("N"));
+        var temp = Path.Combine(parent, ".patchover-rename-" + Guid.NewGuid().ToString("N"));
+        var meta = temp + ".json";
+        File.WriteAllLines(meta, [target.Name, source.Name]);
         _fs.Rename(target.AbsolutePath, temp);
         try
         {
             if (!_rename.TryRename(temp, dest))
             {
                 _fs.Rename(temp, target.AbsolutePath);
+                TryDeleteMeta(meta);
                 report.Skipped.Add($"{item.RelativePath}（因文件已变化而跳过）");
                 return;
             }
+
+            TryDeleteMeta(meta);
         }
         catch
         {
             if (_fs.ExistsNoFollow(temp) && !_fs.ExistsNoFollow(target.AbsolutePath))
             {
                 _fs.Rename(temp, target.AbsolutePath);
+            }
+
+            if (_fs.ExistsNoFollow(target.AbsolutePath) || _fs.ExistsNoFollow(dest))
+            {
+                TryDeleteMeta(meta);
             }
 
             throw;
@@ -558,6 +615,21 @@ public sealed class Executor
     {
         var dir = Path.GetDirectoryName(dest)!;
         return Path.Combine(dir, ".patchover-tmp-" + Guid.NewGuid().ToString("N"));
+    }
+
+    private static void TryDeleteMeta(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Recovery can finish from the leftover sidecar on the next run.
+        }
     }
 
     private void TryDelete(string path)
