@@ -19,8 +19,7 @@
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="许可证：GPL-3.0-or-later" /></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/badges/dotnet.svg" alt=".NET 10" /></a>
   <a href="#系统要求"><img src="docs/badges/platform.svg" alt="平台：macOS、Windows" /></a>
-  <a href="#图形界面"><img src="docs/badges/gui.svg" alt="界面：桌面应用" /></a>
-  <a href="#设置"><img src="docs/badges/lang.svg" alt="语言：中文 / EN" /></a>
+  <a href="#系统要求"><img src="docs/badges/cpu.svg" alt="CPU：arm64、x64" /></a>
   <a href="https://github.com/Torres999/Patchover/actions/workflows/ci.yml"><img src="docs/badges/ci.svg" alt="CI：macOS、Windows" /></a>
   <img src="docs/badges/status.svg" alt="状态：v0.2" />
 </p>

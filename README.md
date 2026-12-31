@@ -19,8 +19,7 @@
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="License: GPL-3.0-or-later" /></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/badges/dotnet.svg" alt=".NET 10" /></a>
   <a href="#requirements"><img src="docs/badges/platform.svg" alt="Platform: macOS, Windows" /></a>
-  <a href="#graphical-interface"><img src="docs/badges/gui.svg" alt="GUI: desktop" /></a>
-  <a href="#settings"><img src="docs/badges/lang.svg" alt="Language: 中文 / EN" /></a>
+  <a href="#requirements"><img src="docs/badges/cpu.svg" alt="CPU: arm64, x64" /></a>
   <a href="https://github.com/Torres999/Patchover/actions/workflows/ci.yml"><img src="docs/badges/ci.svg" alt="CI: macOS, Windows" /></a>
   <img src="docs/badges/status.svg" alt="Status: v0.2" />
 </p>
