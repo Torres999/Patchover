@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Patchover.Platform/Patchover.Platform.csproj" />
+    <PackageReference Include="Blake3" Version="3.0.4" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Patchover.App.Controls.NavIcon"
+             Width="16"
+             Height="16">
+  <Panel x:Name="Root">
+    <Canvas x:Name="SyncLayer">
+      <Path StrokeThickness="1.35" StrokeLineCap="Round" StrokeJoin="Round"
+            Data="M11.5,3.5 V6 H9 M4.5,12.5 V10 H7 M13,8.5 A5.2,5.2,0,1,1,7.5,3.2" />
+    </Canvas>
+    <Canvas x:Name="HistoryLayer">
+      <Ellipse Width="12.5" Height="12.5" Canvas.Left="2.2" Canvas.Top="2.2"
+               StrokeThickness="1.35" />
+      <Path StrokeThickness="1.35" StrokeLineCap="Round"
+            Data="M8.5,5.2 V8.4 L10.3,9.8" />
+    </Canvas>
+    <Canvas x:Name="IgnoreLayer">
+      <Path StrokeThickness="1.35" StrokeLineCap="Round"
+            Data="M4.5,6 H11.5 M4.5,8 H11.5 M4.5,10 H9.5" />
+      <Path StrokeThickness="1.35" StrokeLineCap="Round"
+            Data="M12.8,4.2 L4.2,12.8" />
+    </Canvas>
+    <Canvas x:Name="AboutLayer">
+      <Ellipse Width="12.5" Height="12.5" Canvas.Left="2.2" Canvas.Top="2.2"
+               StrokeThickness="1.35" />
+      <Path StrokeThickness="1.35" StrokeLineCap="Round"
+            Data="M8.3,7.2 V11 M8.3,5 V5.2" />
+    </Canvas>
+  </Panel>
+</UserControl>

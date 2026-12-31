@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/Patchover.Core/Patchover.Core.csproj" />
+  <Project Path="src/Patchover.Platform/Patchover.Platform.csproj" />
+  <Project Path="src/Patchover.Cli/Patchover.Cli.csproj" />
+  <Project Path="src/Patchover.App/Patchover.App.csproj" />
+  <Project Path="tests/Patchover.Core.Tests/Patchover.Core.Tests.csproj" />
+</Solution>

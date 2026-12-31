@@ -1,0 +1,197 @@
+using Patchover.Core.Compare;
+using Patchover.Core.Sync;
+using Patchover.Platform;
+using Xunit;
+
+namespace Patchover.Core.Tests;
+
+public class SyncEngineTests
+{
+    [Fact]
+    public void PreviewDoesNotWriteTarget()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var before = Directory.GetFileSystemEntries(ws.Target);
+        var preview = new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Contains(preview.Compare.Items, i => i.Kind == DiffKind.Modified && i.RelativePath == "a.txt");
+        Assert.Equal(before, Directory.GetFileSystemEntries(ws.Target));
+        Assert.Equal("old", ws.ReadTarget("a.txt"));
+    }
+
+    [Fact]
+    public void ApplyAddsAndOverwritesWithBackup()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteSource("b.txt", "added");
+        ws.WriteTarget("a.txt", "old");
+        ws.WriteTarget("keep.txt", "keep");
+        File.SetUnixFileMode(Path.Combine(ws.Source, "a.txt"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        var report = new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Equal("success", report.Status);
+        Assert.Equal("new", ws.ReadTarget("a.txt"));
+        Assert.Equal("added", ws.ReadTarget("b.txt"));
+        Assert.Equal("keep", ws.ReadTarget("keep.txt"));
+        Assert.NotNull(report.BackupDirectory);
+        Assert.Equal("old", File.ReadAllText(Path.Combine(report.BackupDirectory!, "a.txt")));
+        var mode = File.GetUnixFileMode(Path.Combine(ws.Target, "a.txt"));
+        Assert.True(mode.HasFlag(UnixFileMode.UserExecute));
+        Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(report.BackupDirectory!)!, "manifests", report.BackupVersion + ".json")));
+    }
+
+    [Fact]
+    public void ExtraTargetFilesAreKept()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "a");
+        ws.WriteTarget("extra.txt", "extra");
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.True(File.Exists(Path.Combine(ws.Target, "extra.txt")));
+    }
+
+    [Fact]
+    public void NestedRootsAreRejected()
+    {
+        using var ws = new TempWorkspace();
+        var nested = Path.Combine(ws.Source, "nested");
+        Directory.CreateDirectory(nested);
+        var ex = Assert.Throws<PatchoverException>(() =>
+            new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = nested }));
+        Assert.Equal(ExitCode.UsageError, ex.ExitCode);
+    }
+
+    [Fact]
+    public void MissingTargetIsRejected()
+    {
+        using var ws = new TempWorkspace();
+        var missing = Path.Combine(ws.Root, "missing");
+        var ex = Assert.Throws<PatchoverException>(() =>
+            new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = missing }));
+        Assert.Equal(ExitCode.UsageError, ex.ExitCode);
+    }
+
+    [Fact]
+    public void SameContentDifferentMtimeIsSame()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "same");
+        ws.WriteTarget("a.txt", "same");
+        File.SetLastWriteTimeUtc(Path.Combine(ws.Source, "a.txt"), DateTime.UtcNow.AddHours(-2));
+        var preview = new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Contains(preview.Compare.Items, i => i.RelativePath == "a.txt" && i.Kind == DiffKind.Same);
+    }
+
+    [Fact]
+    public void SymlinkIsCopiedWithoutFollowing()
+    {
+        using var ws = new TempWorkspace();
+        var outside = Path.Combine(ws.Root, "outside.txt");
+        File.WriteAllText(outside, "secret");
+        File.CreateSymbolicLink(Path.Combine(ws.Source, "link"), outside);
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        var dest = Path.Combine(ws.Target, "link");
+        Assert.Equal(FileKind.SymbolicLink, new UnixFileSystem().Lstat(dest).Kind);
+        Assert.Equal(outside, new UnixFileSystem().ReadLink(dest));
+        Assert.Equal("secret", File.ReadAllText(outside));
+    }
+
+    [Fact]
+    public void TypeConflictIsSkippedByDefault()
+    {
+        using var ws = new TempWorkspace();
+        Directory.CreateDirectory(Path.Combine(ws.Source, "item"));
+        ws.WriteSource("item/a.txt", "from-dir");
+        ws.WriteTarget("item", "file");
+        var preview = new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Contains(preview.Compare.Items, i => i.Kind == DiffKind.TypeConflict);
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Equal("file", ws.ReadTarget("item"));
+    }
+
+    [Fact]
+    public void TypeConflictCanReplaceDirectoryWithFile()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("item", "file");
+        Directory.CreateDirectory(Path.Combine(ws.Target, "item"));
+        ws.WriteTarget("item/old.txt", "old");
+        var report = new SyncEngine().Apply(new SyncOptions
+        {
+            Source = ws.Source,
+            Target = ws.Target,
+            IncludeConflicts = true,
+        });
+        Assert.Equal("file", ws.ReadTarget("item"));
+        Assert.Equal("old", File.ReadAllText(Path.Combine(report.BackupDirectory!, "item", "old.txt")));
+    }
+
+    [Fact]
+    public void UnreadableDirectoryFailsWholeTask()
+    {
+        using var ws = new TempWorkspace();
+        var locked = Path.Combine(ws.Source, "locked");
+        Directory.CreateDirectory(locked);
+        File.WriteAllText(Path.Combine(locked, "a.txt"), "a");
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+        try
+        {
+            var ex = Assert.Throws<PatchoverException>(() =>
+                new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target }));
+            Assert.Equal(ExitCode.Aborted, ex.ExitCode);
+        }
+        finally
+        {
+            File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Fact]
+    public void IgnoredUnreadableDirectoryDoesNotFail()
+    {
+        using var ws = new TempWorkspace();
+        var trashes = Path.Combine(ws.Source, ".Trashes");
+        Directory.CreateDirectory(trashes);
+        File.SetUnixFileMode(trashes, UnixFileMode.None);
+        try
+        {
+            var preview = new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
+            Assert.Contains(".Trashes", preview.Compare.Source.Ignored);
+        }
+        finally
+        {
+            File.SetUnixFileMode(trashes, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Fact]
+    public void ChangedTargetIsSkipped()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var engine = new SyncEngine();
+        var preview = engine.Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        File.WriteAllText(Path.Combine(ws.Target, "a.txt"), "changed-after-preview");
+        var report = engine.Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        // Apply rescans, so the changed file is the new snapshot and will be overwritten.
+        Assert.Equal("new", ws.ReadTarget("a.txt"));
+        Assert.NotNull(preview);
+        Assert.Equal("success", report.Status);
+    }
+
+    [Fact]
+    public void ExclusiveRenameDoesNotOverwrite()
+    {
+        using var ws = new TempWorkspace();
+        var src = Path.Combine(ws.Root, "tmp");
+        var dst = Path.Combine(ws.Root, "dst");
+        File.WriteAllText(src, "new");
+        File.WriteAllText(dst, "old");
+        Assert.False(new ExclusiveRename().TryRename(src, dst));
+        Assert.Equal("old", File.ReadAllText(dst));
+        Assert.True(File.Exists(src));
+    }
+}

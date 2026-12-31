@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Patchover</AssemblyName>
+    <ApplicationTitle>Patchover</ApplicationTitle>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Patchover.Core/Patchover.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/AppIcon.png" />
+    <AvaloniaResource Include="Assets/AppIconMark.png" />
+    <Content Include="Assets/AppIcon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/AppIconMark.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/AppIcon.icns">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <None Include="Assets/draw-icon.swift" />
+    <None Include="Mac/Info.plist" />
+  </ItemGroup>
+  <Target Name="CreateMacAppBundle" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../eng/make-macos-app.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(TargetDir)'))&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(Version)&quot;" />
+  </Target>
+  <Target Name="CreateMacAppBundlePublish" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../eng/make-macos-app.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(Version)&quot;" />
+  </Target>
+</Project>

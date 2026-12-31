@@ -1,0 +1,526 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Patchover.App.ViewModels"
+        xmlns:app="using:Patchover.App"
+        xmlns:controls="using:Patchover.App.Controls"
+        x:Class="Patchover.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Patchover"
+        Width="900"
+        Height="600"
+        MinWidth="900"
+        MaxWidth="900"
+        MinHeight="600"
+        CanResize="True"
+        CanMaximize="False"
+        WindowDecorations="Full"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="#F5F5F7">
+  <Border Classes="shell">
+    <Grid RowDefinitions="28,*">
+      <Grid Grid.Row="0" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">
+        <Button Classes="iconBtn sidebarToggle" HorizontalAlignment="Left" VerticalAlignment="Center"
+                Margin="{Binding SidebarToggleMargin}"
+                Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="{Binding SidebarToggleTip}"
+                WindowDecorationProperties.ElementRole="User">
+          <Path Width="15" Height="12" Stretch="Uniform" Stroke="#6E6E73" StrokeThickness="1.15"
+                Data="M1.2,1.2 H13.8 V10.8 H1.2 Z M5.4,1.2 V10.8" />
+        </Button>
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+      <Border Classes="sidebar" IsVisible="{Binding SidebarVisible}" Margin="10,8,6,10" CornerRadius="18"
+              WindowDecorationProperties.ElementRole="TitleBar">
+        <DockPanel>
+          <Button Classes="nav" DockPanel.Dock="Bottom" Margin="14,0,14,24"
+                  Classes.active="{Binding IsAbout}" Command="{Binding NavigateCommand}" CommandParameter="about">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="navIconWell">
+                <controls:NavIcon Kind="{x:Static controls:NavIconKind.About}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="{Binding Loc.NavAbout}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+            </StackPanel>
+          </Button>
+
+          <StackPanel Margin="14,16,14,20" Spacing="28">
+            <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" Margin="6,0,0,0">
+              <Image Source="avares://Patchover/Assets/AppIconMark.png" Width="28" Height="28" />
+              <TextBlock Grid.Column="1" Classes="sidebarBrand" Text="{x:Static app:UiStrings.AppName}"
+                         Margin="10,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel Spacing="8">
+              <Button Classes="nav" Classes.active="{Binding IsSync}" Command="{Binding NavigateCommand}" CommandParameter="sync">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="navIconWell">
+                    <controls:NavIcon Kind="{x:Static controls:NavIconKind.Sync}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="{Binding Loc.NavSync}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                </StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsBackups}" Command="{Binding NavigateCommand}" CommandParameter="backups">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="navIconWell">
+                    <controls:NavIcon Kind="{x:Static controls:NavIconKind.History}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="{Binding Loc.NavBackups}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                </StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsIgnore}" Command="{Binding NavigateCommand}" CommandParameter="ignore">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="navIconWell">
+                    <controls:NavIcon Kind="{x:Static controls:NavIconKind.Ignore}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="{Binding Loc.NavIgnore}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <DockPanel Grid.Column="1">
+        <Border Classes="stage" WindowDecorationProperties.ElementRole="TitleBar">
+          <DockPanel>
+            <Border Classes="header" DockPanel.Dock="Top" IsVisible="{Binding ShowHeader}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Classes="title" Text="{Binding PageTitle}" IsVisible="{Binding ShowPageTitle}" />
+                  <TextBlock Classes="caption" Text="{Binding HeaderDetail}" IsVisible="{Binding HeaderDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                            IsVisible="{Binding HasToolbarActions}">
+                  <Button Classes="ghost" Content="{Binding Loc.Back}" Command="{Binding BackToPickCommand}" IsVisible="{Binding IsDiff}" />
+                  <Button Classes="primary" Content="{Binding Loc.Confirm}" Command="{Binding GoConfirmCommand}" IsVisible="{Binding IsDiff}" />
+                  <Button Classes="ghost" Content="{Binding Loc.Back}" Command="{Binding BackToDiffCommand}" IsVisible="{Binding IsConfirm}" />
+                  <Button Classes="primary" Content="{Binding Loc.Execute}" Command="{Binding ExecuteCommand}" IsVisible="{Binding IsConfirm}" />
+                  <Button Classes="ghost" Content="{Binding Loc.Cancel}" Command="{Binding CancelRunCommand}" IsVisible="{Binding IsExecute}" />
+                  <Button Classes="primary" Content="{Binding Loc.OpenBackup}" Command="{Binding OpenBackupFolderCommand}" IsVisible="{Binding ShowResultBackupAction}" />
+                  <Button Classes="ghost" Content="{Binding Loc.Retry}" Command="{Binding CompareCommand}" IsVisible="{Binding IsResult}" />
+                  <Button Classes="ghost" Content="{Binding Loc.ExportReport}" Click="OnExportReport" IsVisible="{Binding IsResult}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Grid RowDefinitions="Auto,Auto,*">
+              <TextBlock Grid.Row="0" Foreground="#FF3B30" Text="{Binding ErrorText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                         IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Grid.Row="1" Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                         IsVisible="{Binding ShowStatus}" />
+
+              <Grid Grid.Row="2" IsVisible="{Binding IsSync}">
+                <Grid IsVisible="{Binding IsPick}">
+                  <StackPanel VerticalAlignment="Center" Spacing="28">
+                  <Grid ColumnDefinitions="*,80,*" Height="360">
+                    <Border Classes="dropCanvas" Cursor="Hand" Tapped="OnPickSource"
+                            WindowDecorationProperties.ElementRole="User"
+                            DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDropSource">
+                      <DockPanel>
+                        <TextBlock Classes="kicker" Text="{Binding Loc.NewVersion}" DockPanel.Dock="Top" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" Margin="12,8">
+                          <Border Classes="glyphLarge" HorizontalAlignment="Center">
+                            <Path Width="26" Height="20" Stretch="Uniform" Fill="#007AFF"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="M2,6.5 C2,5.4 2.9,4.5 4,4.5 H10.2 L12.4,7 H22 C23.1,7 24,7.9 24,9 V18.5 C24,19.6 23.1,20.5 22,20.5 H4 C2.9,20.5 2,19.6 2,18.5 Z" />
+                          </Border>
+                          <TextBlock Classes="folderTitle" Classes.muted="{Binding SourceEmpty}" Text="{Binding SourceTitle}"
+                                     TextAlignment="Center" TextWrapping="Wrap" />
+                          <TextBlock Classes="caption" Text="{Binding SourceSubtitle}" TextAlignment="Center"
+                                     TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding SourcePath}" MaxWidth="220"
+                                     IsVisible="{Binding !SourceEmpty}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                      <Border Classes="flowMark">
+                        <Path Width="10" Height="10" Stretch="Uniform" Stroke="#007AFF" StrokeThickness="1.4"
+                              StrokeLineCap="Round" StrokeJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="M1,5 H8 M5.2,2.2 L8.2,5 L5.2,7.8" />
+                      </Border>
+                      <TextBlock Classes="caption" Text="{Binding Loc.OverlayTo}" HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <Border Classes="dropCanvas" Grid.Column="2" Cursor="Hand" Tapped="OnPickTarget"
+                            WindowDecorationProperties.ElementRole="User"
+                            DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDropTarget">
+                      <DockPanel>
+                        <TextBlock Classes="kicker" Text="{Binding Loc.OldVersion}" DockPanel.Dock="Top" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" Margin="12,8">
+                          <Border Classes="glyphLarge" HorizontalAlignment="Center">
+                            <Path Width="26" Height="20" Stretch="Uniform" Fill="#007AFF"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="M2,6.5 C2,5.4 2.9,4.5 4,4.5 H10.2 L12.4,7 H22 C23.1,7 24,7.9 24,9 V18.5 C24,19.6 23.1,20.5 22,20.5 H4 C2.9,20.5 2,19.6 2,18.5 Z" />
+                          </Border>
+                          <TextBlock Classes="folderTitle" Classes.muted="{Binding TargetEmpty}" Text="{Binding TargetTitle}"
+                                     TextAlignment="Center" TextWrapping="Wrap" />
+                          <TextBlock Classes="caption" Text="{Binding TargetSubtitle}" TextAlignment="Center"
+                                     TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding TargetPath}" MaxWidth="220"
+                                     IsVisible="{Binding !TargetEmpty}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" MinHeight="36">
+                    <StackPanel Spacing="6" IsVisible="{Binding HasRecent}" VerticalAlignment="Center" Margin="0,0,20,0">
+                      <TextBlock Classes="caption" Text="{Binding Loc.Recent}" />
+                      <ItemsControl ItemsSource="{Binding RecentItems}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RecentTaskItem">
+                            <Button Classes="recentChip" ToolTip.Tip="{Binding Tooltip}"
+                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).UseRecentCommand}"
+                                    CommandParameter="{Binding}">
+                              <TextBlock Text="{Binding Route}" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <Button Classes="primary" Content="{Binding Loc.Compare}" Command="{Binding CompareCommand}"
+                            IsEnabled="{Binding CanCompare}" Grid.Column="1" VerticalAlignment="Bottom" MinWidth="116"
+                            MinHeight="36" Padding="20,0" />
+                  </Grid>
+                  </StackPanel>
+                </Grid>
+
+                <DockPanel IsVisible="{Binding IsDiff}">
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="200,10,120,16,Auto,*,Auto,4,Auto" Margin="0,0,0,16">
+                    <TextBox PlaceholderText="{Binding Loc.Search}" Text="{Binding SearchText}" MinHeight="32"
+                             WindowDecorationProperties.ElementRole="User" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding KindFilters}" SelectedItem="{Binding KindFilter}" MinHeight="32"
+                              WindowDecorationProperties.ElementRole="User" />
+                    <CheckBox Grid.Column="4" Content="{Binding Loc.ShowSame}" IsChecked="{Binding ShowIgnored}" VerticalAlignment="Center"
+                              WindowDecorationProperties.ElementRole="User" />
+                    <Button Grid.Column="6" Classes="link" Content="{Binding Loc.SelectAll}" Command="{Binding SelectVisibleCommand}" VerticalAlignment="Center" />
+                    <Button Grid.Column="8" Classes="link" Content="{Binding Loc.SelectNone}" Command="{Binding ClearVisibleCommand}" VerticalAlignment="Center" />
+                  </Grid>
+                  <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Warnings}" Margin="0,12,0,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Foreground="#C93400" Text="{Binding}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Border Classes="panel">
+                    <DockPanel>
+                      <Grid DockPanel.Dock="Top" ColumnDefinitions="32,72,*,72" Margin="24,18,24,10">
+                        <TextBlock Classes="caption" Text="" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Loc.Kind}" />
+                        <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Loc.Path}" />
+                        <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Loc.Size}" HorizontalAlignment="Right" />
+                      </Grid>
+                      <Border Classes="hairline" DockPanel.Dock="Top" />
+                      <Grid>
+                        <TextBlock Classes="muted" Text="{Binding DiffEmptyText}" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Margin="32" IsVisible="{Binding !HasVisibleRows}" />
+                        <ListBox ItemsSource="{Binding VisibleRows}" IsVisible="{Binding HasVisibleRows}"
+                                 WindowDecorationProperties.ElementRole="User">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DiffRowViewModel">
+                              <Grid ColumnDefinitions="32,72,*,72">
+                                <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding KindText}" Foreground="{Binding KindBrush}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Classes="caption" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                              </Grid>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </Grid>
+                    </DockPanel>
+                  </Border>
+                </DockPanel>
+
+                <Grid IsVisible="{Binding IsConfirm}">
+                  <StackPanel Spacing="20" VerticalAlignment="Top">
+                    <Border Classes="panel" Padding="28">
+                      <StackPanel Spacing="20">
+                        <Grid ColumnDefinitions="*,*,*">
+                          <StackPanel Spacing="6">
+                            <TextBlock Classes="caption" Text="{Binding Loc.Added}" />
+                            <TextBlock Classes="stat" Text="{Binding ConfirmAdded}" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Classes="caption" Text="{Binding Loc.Overwrite}" />
+                            <TextBlock Classes="stat" Text="{Binding ConfirmOverwritten}" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock Classes="caption" Text="{Binding Loc.WriteSize}" />
+                            <TextBlock Classes="stat" Text="{Binding ConfirmBytesText}" />
+                          </StackPanel>
+                        </Grid>
+                        <Border Classes="hairline" />
+                        <StackPanel Spacing="8">
+                          <TextBlock Classes="caption" Text="{Binding Loc.OldFileLocation}" />
+                          <TextBlock Text="{Binding BackupLocation}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ConfirmConflicts}" TextWrapping="Wrap" IsVisible="{Binding HasConfirmConflicts}" />
+                      </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Warnings}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Foreground="#C93400" Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Grid>
+
+                <Grid IsVisible="{Binding IsExecute}">
+                  <Border Classes="panel" Padding="28" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+                    <StackPanel Spacing="16">
+                      <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressValue}" />
+                      <TextBlock Classes="muted" Text="{Binding ProgressText}" />
+                      <TextBlock Text="{Binding CurrentFile}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <DockPanel IsVisible="{Binding IsResult}">
+                  <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding ResultDetail}" TextWrapping="Wrap" Margin="0,0,0,20" />
+                  <Border Classes="panel" DockPanel.Dock="Top" Padding="28">
+                    <StackPanel Spacing="20">
+                      <Grid ColumnDefinitions="*,*">
+                        <StackPanel Spacing="6">
+                          <TextBlock Classes="caption" Text="{Binding Loc.Written}" />
+                          <TextBlock Classes="stat" Text="{Binding SucceededCount}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                          <TextBlock Classes="caption" Text="{Binding Loc.Skipped}" />
+                          <TextBlock Classes="stat" Text="{Binding SkippedCount}" />
+                        </StackPanel>
+                      </Grid>
+                      <StackPanel Spacing="8" IsVisible="{Binding HasResultBackup}">
+                        <Border Classes="hairline" />
+                        <TextBlock Classes="caption" Text="{Binding Loc.OldFileLocation}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding ResultBackup}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <ListBox ItemsSource="{Binding ResultLines}" IsVisible="{Binding HasResultLines}" Margin="0,16,0,0"
+                           WindowDecorationProperties.ElementRole="User" />
+                </DockPanel>
+              </Grid>
+
+              <DockPanel Grid.Row="2" IsVisible="{Binding IsBackups}">
+                <Border Classes="panel" DockPanel.Dock="Top" Padding="24" Margin="0,0,0,20">
+                  <StackPanel Spacing="16">
+                    <TextBlock Classes="muted" Text="{Binding Loc.NoRestore}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <TextBox PlaceholderText="{Binding Loc.TargetFolder}" Text="{Binding BackupTarget}"
+                               WindowDecorationProperties.ElementRole="User" />
+                      <Button Grid.Column="1" Classes="ghost" Content="{Binding Loc.Choose}" Click="OnBrowseBackupTarget" Margin="10,0,0,0" />
+                      <Button Grid.Column="2" Classes="primary" Content="{Binding Loc.OpenBackup}" Command="{Binding OpenBackupFolderCommand}" Margin="10,0,0,0" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <Grid ColumnDefinitions="228,20,*">
+                  <Border Classes="panel">
+                    <Grid>
+                      <TextBlock Classes="muted" Text="{Binding Loc.ChooseTargetForVersions}" Margin="28"
+                                 TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                 TextAlignment="Center" IsVisible="{Binding !HasBackupRows}" />
+                      <ListBox ItemsSource="{Binding BackupRows}" SelectedItem="{Binding SelectedBackup}" IsVisible="{Binding HasBackupRows}"
+                               WindowDecorationProperties.ElementRole="User">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:BackupRowViewModel">
+                            <StackPanel Spacing="4" Margin="2,2">
+                              <TextBlock FontWeight="SemiBold" Text="{Binding Version}" />
+                              <TextBlock Classes="caption" Text="{Binding Summary}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </Grid>
+                  </Border>
+                  <Border Classes="panel" Grid.Column="2">
+                    <DockPanel>
+                      <Grid DockPanel.Dock="Top" ColumnDefinitions="64,*,64" Margin="24,20,24,12" IsVisible="{Binding HasSelectedBackup}">
+                        <TextBlock Classes="caption" Text="{Binding Loc.Kind}" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding SelectedBackupSummary}" />
+                        <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Loc.Size}" HorizontalAlignment="Right" />
+                      </Grid>
+                      <Border Classes="hairline" DockPanel.Dock="Top" IsVisible="{Binding HasSelectedBackup}" />
+                      <TextBlock Classes="muted" Text="{Binding Loc.ChooseVersionForFiles}" Margin="28"
+                                 TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                 TextAlignment="Center" IsVisible="{Binding !HasBackupFiles}" />
+                      <ListBox ItemsSource="{Binding BackupFiles}" IsVisible="{Binding HasBackupFiles}"
+                               WindowDecorationProperties.ElementRole="User">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:BackupFileItem">
+                            <Grid ColumnDefinitions="64,*,64">
+                              <Border CornerRadius="6" Padding="8,3" Background="{Binding BadgeBackground}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding KindText}" Foreground="{Binding KindBrush}" FontSize="12" FontWeight="SemiBold" />
+                              </Border>
+                              <TextBlock Grid.Column="1" Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </DockPanel>
+                  </Border>
+                </Grid>
+              </DockPanel>
+
+              <DockPanel Grid.Row="2" IsVisible="{Binding IsIgnore}">
+                <Border Classes="panel" DockPanel.Dock="Top" Padding="24" Margin="0,0,0,20">
+                  <StackPanel Spacing="14">
+                    <TextBlock Classes="caption" Text="{Binding Loc.BuiltInIgnore}" />
+                    <ItemsControl ItemsSource="{Binding BuiltInIgnoreItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Classes="ignoreChip">
+                            <TextBlock Classes="ignoreChipText" Text="{Binding}" />
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="caption" Text="{Binding Loc.CustomIgnoreHint}" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="panel">
+                  <DockPanel>
+                    <Border Classes="ignoreComposer" DockPanel.Dock="Bottom">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <Border Classes="ignoreField">
+                          <TextBox Classes="ignoreInput" PlaceholderText="{Binding Loc.NewRule}" Text="{Binding NewIgnoreRule}"
+                                   WindowDecorationProperties.ElementRole="User"
+                                   KeyDown="OnIgnoreRuleKeyDown" />
+                        </Border>
+                        <Button Grid.Column="1" Classes="ghost" Content="{Binding Loc.Add}" Command="{Binding AddIgnoreRuleCommand}"
+                                Margin="10,0,0,0" MinWidth="68" />
+                        <Button Grid.Column="2" Classes="primary" Content="{Binding Loc.Apply}" Command="{Binding SaveIgnoreCommand}"
+                                Margin="10,0,0,0" MinWidth="68" />
+                      </Grid>
+                    </Border>
+                    <TextBox Classes="ignoreEditor" AcceptsReturn="True" Text="{Binding IgnoreText}"
+                             WindowDecorationProperties.ElementRole="User"
+                             PlaceholderText="{Binding Loc.OneRulePerLine}" />
+                  </DockPanel>
+                </Border>
+              </DockPanel>
+
+              <ScrollViewer Grid.Row="2" IsVisible="{Binding IsAbout}" VerticalScrollBarVisibility="Auto"
+                            WindowDecorationProperties.ElementRole="User"
+                            HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16">
+                  <Border Classes="panel" Padding="24">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Classes="aboutIcon">
+                        <Image Source="avares://Patchover/Assets/AppIconMark.png" Width="36" Height="36"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="18,0,16,0" VerticalAlignment="Center" Spacing="8">
+                        <TextBlock Classes="title" Text="{x:Static app:UiStrings.AppName}" />
+                        <TextBlock Classes="muted" Text="{Binding Loc.AboutTagline}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="6" MinWidth="140">
+                        <TextBlock Classes="caption" Text="{Binding Loc.LanguageLabel}" HorizontalAlignment="Right" />
+                        <ComboBox ItemsSource="{x:Static app:UiStrings.LanguageOptions}" SelectedItem="{Binding Language}"
+                                  MinWidth="132" WindowDecorationProperties.ElementRole="User" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+
+                  <Grid ColumnDefinitions="*,20,*">
+                    <Border Classes="panel" Padding="24">
+                      <StackPanel Spacing="14">
+                        <TextBlock Classes="kicker" Text="{Binding Loc.OverwriteFlow}" />
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="1" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.FlowStep1}" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="2" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.FlowStep2}" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="3" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.FlowStep3}" TextWrapping="Wrap" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Classes="panel" Grid.Column="2" Padding="24">
+                      <StackPanel Spacing="14">
+                        <TextBlock Classes="kicker" Text="{Binding Loc.FileRules}" />
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="1" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.RuleStep1}" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="2" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.RuleStep2}" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Border Classes="step">
+                            <TextBlock Text="3" FontSize="12" FontWeight="SemiBold" Foreground="#007AFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Margin="14,1,0,0" FontSize="12" Text="{Binding Loc.RuleStep3}" TextWrapping="Wrap" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+
+                  <Border Classes="panel" Padding="24">
+                    <Grid ColumnDefinitions="*,28,Auto">
+                      <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto" VerticalAlignment="Center">
+                        <TextBlock Classes="caption" Text="{Binding Loc.Version}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{x:Static app:UiStrings.AboutVersion}" />
+                        <TextBlock Grid.Row="1" Classes="caption" Text="{Binding Loc.LicenseLabel}" VerticalAlignment="Center" Margin="0,12,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Static app:UiStrings.License}" Margin="0,12,0,0" />
+                        <TextBlock Grid.Row="2" Classes="caption" Text="{Binding Loc.Repo}" VerticalAlignment="Center" Margin="0,12,0,0" />
+                        <Button Grid.Row="2" Grid.Column="1" Classes="link" Content="{x:Static app:UiStrings.RepoLabel}"
+                                Command="{Binding OpenRepoCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="0,2" />
+                      </Grid>
+                      <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Center" MaxWidth="300">
+                        <TextBlock Classes="muted" Text="{Binding Loc.StarHint}" TextWrapping="Wrap" />
+                        <Button Classes="primary" Content="{x:Static app:UiStrings.StarRepo}" Command="{Binding StarRepoCommand}"
+                                HorizontalAlignment="Left" />
+                        <TextBlock Classes="caption" Text="{Binding AboutStarStatus}" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasAboutStarStatus}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </DockPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>
