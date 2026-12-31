@@ -18,7 +18,10 @@
 <p align="center">
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="许可证：GPL-3.0-or-later" /></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/badges/dotnet.svg" alt=".NET 10" /></a>
-  <a href="#系统要求"><img src="docs/badges/platform.svg" alt="平台：macOS 15+" /></a>
+  <a href="#系统要求"><img src="docs/badges/platform.svg" alt="平台：macOS、Windows" /></a>
+  <a href="#图形界面"><img src="docs/badges/gui.svg" alt="界面：桌面应用" /></a>
+  <a href="#设置"><img src="docs/badges/lang.svg" alt="语言：中文 / EN" /></a>
+  <a href="https://github.com/Torres999/Patchover/actions/workflows/ci.yml"><img src="docs/badges/ci.svg" alt="CI：macOS、Windows" /></a>
   <img src="docs/badges/status.svg" alt="状态：v0.2" />
 </p>
 
@@ -39,7 +42,7 @@
     </td>
     <td width="33%" valign="top">
       <b>只在本机处理</b><br />
-      比较看文件内容。Patchover 离线工作，结果写在同一台 Mac 上。
+      比较看文件内容。Patchover 离线工作，结果写在同一台电脑上。
     </td>
   </tr>
 </table>
@@ -54,48 +57,28 @@
   <img src="docs/screenshots/diff.png" width="720" alt="覆盖前查看差异" />
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/settings.png" width="720" alt="设置、覆盖流程和文件规则" />
-</p>
-
 ## 安装
 
-当前版本以源码形式提供，适用于 macOS 15 或更高版本。构建需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)。
+日常使用从 GitHub 压缩包和一次双击开始。仓库本身保持精简：第一次启动时再下载对应程序。
 
-```sh
-git clone https://github.com/Torres999/Patchover.git
-cd Patchover
-dotnet build Patchover.slnx
-dotnet test Patchover.slnx --filter "FullyQualifiedName!~BenchmarkTests"
-```
+1. 打开 [Patchover 的 GitHub 页面](https://github.com/Torres999/Patchover)，选择 **Code → Download ZIP**。
+2. 解压下载的压缩包。
+3. 按系统双击打开文件：
+   - macOS：**打开 Patchover.command**
+   - Windows：**打开 Patchover.bat**
+4. 第一次启动时保持联网。程序会下载这台电脑对应的版本，然后打开。
 
-若 SDK 装在 `~/.dotnet`，当前终端需要先执行 `export PATH="$HOME/.dotnet:$PATH"`。
-
-从构建生成的应用包打开图形界面：
-
-```sh
-dotnet build src/Patchover.App
-open src/Patchover.App/bin/Debug/net10.0/Patchover.app
-```
-
-直接运行 `dotnet run --project src/Patchover.App` 时，macOS 会把进程当成普通可执行文件，程序坞显示默认的 `exec` 图标。
-
-按架构发布自包含命令行：
-
-```sh
-dotnet publish src/Patchover.Cli -c Release -r osx-arm64 --self-contained
-dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
-```
-
-发布后的可执行文件名为 `patchover`。本地构建未签名，首次打开时可能被 Gatekeeper 拦截，需要在系统设置 → 隐私与安全性中允许。
+之后再次双击会直接打开已下载的程序。若 macOS 拦截打开文件，请右键 **打开 Patchover.command**，再选择 **打开**。本地 macOS 构建未签名，首次打开时可能被 Gatekeeper 拦截，需要在系统设置 → 隐私与安全性中允许。
 
 ## 系统要求
 
-- macOS 15 或更高版本
-- 从源码构建需要 .NET 10 SDK
-- 支持 Apple Silicon 与 Intel；请按架构分别发布
+- macOS 15 或更高版本，或 Windows 10 或更高版本
+- 第一次双击下载时需要联网
+- 支持 Apple Silicon、Intel、Windows x64 与 Windows ARM64
 - 旧文件夹必须已经存在
 - 新文件夹和旧文件夹必须是两个不同目录，并且互不包含
+- 在 Windows 上复制符号链接需要打开开发人员模式，或以提升权限运行
+- 从源码构建需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ## 图形界面
 
@@ -106,7 +89,11 @@ dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
 
 **历史记录** 用来查看某个目标文件夹历次覆盖留下的版本。**忽略规则** 显示内置规则，并可添加仅本次运行有效的规则。**设置** 可在英语和简体中文之间切换界面。应用启动时使用简体中文。
 
-不能把 `/`、`/Volumes/MyDrive` 这类卷根目录作为目标。
+## 设置
+
+打开 **设置**，可在英语和简体中文之间切换界面。语言选择只在本次运行中有效。
+
+不能把 `/`、`/Volumes/MyDrive`、`C:\` 这类卷根目录作为目标。
 
 ## 特性
 
@@ -117,7 +104,7 @@ dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
 - **先备份再替换。** 被覆盖的文件会先移入 `old-folder.patchover-backup/`。
 - **跳过已变化的文件。** 预览后如果文件发生变化，该项会被跳过并写入报告。
 - **符号链接。** 按链接本身比较和复制。
-- **忽略规则。** 默认跳过 macOS 元数据文件。额外规则使用 `.gitignore` 语法。
+- **忽略规则。** 默认跳过 macOS 与 Windows 元数据文件。额外规则使用 `.gitignore` 语法。
 - **JSON 与报告。** 命令行可以输出 JSON，也可以把报告写到文件。
 - **英语与简体中文。** 在设置中切换图形界面语言。
 - **额外设置只在本次运行有效。** 自定义忽略规则和语言选择不会写入磁盘。Patchover 不在用户资源库目录保存缓存或配置。
@@ -178,6 +165,10 @@ patchover --help
 - `.Spotlight-V100`
 - `.Trashes`
 - `.fseventsd`
+- `Thumbs.db`
+- `desktop.ini`
+- `$RECYCLE.BIN`
+- `System Volume Information`
 
 程序还会忽略自己产生的临时文件 `.patchover-tmp-*`。
 
@@ -219,26 +210,58 @@ patchover backups list /path/to/old-folder
 
 ## 限制
 
-- 当前版本适用于 macOS 15+。
+- 当前版本适用于 macOS 15+ 与 Windows 10+。
 - 取回旧文件需要从历史记录目录手动复制。
 - 卷根目录不能作为目标。
 - 旧文件移入历史记录后如果复制失败，目标上该文件可能暂时缺失，需要手动取回或重新执行。
 - 覆盖 `.app` 应用包可能破坏其内部代码签名。
+- Windows 会把符号链接按链接复制。目录联接会复制为目录符号链接。
 
 ## 开发
 
 ```text
 src/Patchover.Core         扫描、比较、计划、执行、备份
-src/Patchover.Platform     macOS 元数据、独占改名、文件锁、扩展属性
+src/Patchover.Platform     文件系统元数据、独占改名、文件锁
 src/Patchover.Cli          命令行
-src/Patchover.App          macOS 图形界面
+src/Patchover.App          图形界面
 tests/Patchover.Core.Tests
 ```
 
 ```sh
+git clone https://github.com/Torres999/Patchover.git
+cd Patchover
 dotnet build Patchover.slnx
 dotnet test Patchover.slnx --filter "FullyQualifiedName!~BenchmarkTests"
 ```
+
+若 SDK 装在 macOS 的 `~/.dotnet`，当前终端需要先执行 `export PATH="$HOME/.dotnet:$PATH"`。
+
+在 macOS 上，从构建生成的应用包打开图形界面：
+
+```sh
+dotnet build src/Patchover.App
+open src/Patchover.App/bin/Debug/net10.0/Patchover.app
+```
+
+直接运行 `dotnet run --project src/Patchover.App` 时，macOS 会把进程当成普通可执行文件，程序坞显示默认的 `exec` 图标。
+
+在 Windows 上，从构建输出启动图形界面：
+
+```bat
+dotnet build src/Patchover.App
+src\Patchover.App\bin\Debug\net10.0\Patchover.exe
+```
+
+按架构发布自包含命令行：
+
+```sh
+dotnet publish src/Patchover.Cli -c Release -r osx-arm64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r win-x64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r win-arm64 --self-contained
+```
+
+发布后的可执行文件在 macOS 上名为 `patchover`，在 Windows 上名为 `patchover.exe`。推送 `v*` 标签后，会把双击下载用的安装包发布到 GitHub Releases。
 
 10 万文件基准测试为可选项：
 
@@ -252,7 +275,7 @@ dotnet test Patchover.slnx --filter "FullyQualifiedName~BenchmarkTests"
 
 ## 隐私
 
-Patchover 在你的 Mac 上比较和复制文件。它不上传文件，不收集使用数据，也不发送遥测。
+Patchover 在你的电脑上比较和复制文件。它不上传文件，不收集使用数据，也不发送遥测。
 
 ## 许可证
 

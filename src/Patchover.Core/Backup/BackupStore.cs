@@ -6,9 +6,9 @@ namespace Patchover.Core.Backup;
 public sealed class BackupStore
 {
     public const int KeepSuccessful = 5;
-    private readonly UnixFileSystem _fs;
+    private readonly IFileSystem _fs;
 
-    public BackupStore(UnixFileSystem fs) => _fs = fs;
+    public BackupStore(IFileSystem fs) => _fs = fs;
 
     public string BackupRootFor(string targetRoot) =>
         Path.Combine(Path.GetDirectoryName(targetRoot)!, Path.GetFileName(targetRoot) + ".patchover-backup");
@@ -153,6 +153,7 @@ public sealed class BackupStore
             {
                 if (Directory.Exists(oldest.Directory))
                 {
+                    PlatformFileSystem.PrepareDelete(oldest.Directory);
                     Directory.Delete(oldest.Directory, recursive: true);
                 }
 

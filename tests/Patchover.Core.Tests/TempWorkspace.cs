@@ -26,6 +26,7 @@ internal sealed class TempWorkspace : IDisposable
         {
             if (Directory.Exists(Root))
             {
+                Patchover.Platform.PlatformFileSystem.PrepareDelete(Root);
                 Directory.Delete(Root, recursive: true);
             }
         }

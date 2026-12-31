@@ -12,6 +12,10 @@ public sealed class IgnoreRules
         ".Spotlight-V100",
         ".Trashes",
         ".fseventsd",
+        "Thumbs.db",
+        "desktop.ini",
+        "$RECYCLE.BIN",
+        "System Volume Information",
     ];
 
     private readonly List<Rule> _rules;

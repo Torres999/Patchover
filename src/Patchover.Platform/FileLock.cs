@@ -5,12 +5,22 @@ namespace Patchover.Platform;
 public sealed class FileLock : IDisposable
 {
     private readonly FileStream _stream;
+    private readonly bool _windows;
     private bool _disposed;
 
-    private FileLock(FileStream stream) => _stream = stream;
+    private FileLock(FileStream stream, bool windows)
+    {
+        _stream = stream;
+        _windows = windows;
+    }
 
     public static FileLock Acquire(string path)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            return AcquireWindows(path);
+        }
+
         FileStream stream;
         try
         {
@@ -29,7 +39,7 @@ public sealed class FileLock : IDisposable
             throw new NativeException(path, "获取文件锁", errno);
         }
 
-        return new FileLock(stream);
+        return new FileLock(stream, windows: false);
     }
 
     public void Dispose()
@@ -40,8 +50,28 @@ public sealed class FileLock : IDisposable
         }
 
         _disposed = true;
-        var fd = _stream.SafeFileHandle.DangerousGetHandle().ToInt32();
-        MacNative.flock(fd, MacNative.LockUn);
+        if (!_windows)
+        {
+            var fd = _stream.SafeFileHandle.DangerousGetHandle().ToInt32();
+            MacNative.flock(fd, MacNative.LockUn);
+        }
+
         _stream.Dispose();
+    }
+
+    private static FileLock AcquireWindows(string path)
+    {
+        try
+        {
+            var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            return new FileLock(stream, windows: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var error = ex is UnauthorizedAccessException
+                ? Win32Native.ErrorAccessDenied
+                : Win32Native.ErrorSharingViolation;
+            throw new NativeException(path, "获取文件锁", error);
+        }
     }
 }

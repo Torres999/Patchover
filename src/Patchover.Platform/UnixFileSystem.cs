@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Patchover.Platform;
 
-public sealed class UnixFileSystem
+public sealed class UnixFileSystem : IFileSystem
 {
     public FileSnapshot Lstat(string path)
     {
@@ -192,8 +192,9 @@ public sealed class UnixFileSystem
         return Encoding.UTF8.GetString(buf, 0, (int)n);
     }
 
-    public void CreateSymlink(string target, string path)
+    public void CreateSymlink(string target, string path, bool directory)
     {
+        _ = directory;
         if (MacNative.symlink(target, path) != 0)
         {
             throw new NativeException(path, "创建符号链接", Marshal.GetLastPInvokeError());

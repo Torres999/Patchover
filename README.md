@@ -18,7 +18,10 @@
 <p align="center">
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="License: GPL-3.0-or-later" /></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/badges/dotnet.svg" alt=".NET 10" /></a>
-  <a href="#requirements"><img src="docs/badges/platform.svg" alt="Platform: macOS 15+" /></a>
+  <a href="#requirements"><img src="docs/badges/platform.svg" alt="Platform: macOS, Windows" /></a>
+  <a href="#graphical-interface"><img src="docs/badges/gui.svg" alt="GUI: desktop" /></a>
+  <a href="#settings"><img src="docs/badges/lang.svg" alt="Language: 中文 / EN" /></a>
+  <a href="https://github.com/Torres999/Patchover/actions/workflows/ci.yml"><img src="docs/badges/ci.svg" alt="CI: macOS, Windows" /></a>
   <img src="docs/badges/status.svg" alt="Status: v0.2" />
 </p>
 
@@ -38,7 +41,7 @@
       Extra files in the old folder remain. Replaced files move into history before the new file is installed.
     </td>
     <td width="33%" valign="top">
-      <b>Stays on your Mac</b><br />
+      <b>Stays on your computer</b><br />
       Comparison uses file contents. Patchover works offline and writes the result on the same machine.
     </td>
   </tr>
@@ -54,48 +57,28 @@
   <img src="docs/screenshots/diff-en.png" width="720" alt="Review differences before overwrite" />
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/settings-en.png" width="720" alt="Settings, overwrite steps, and file rules" />
-</p>
-
 ## Install
 
-Patchover currently ships as a source build for macOS 15 or later. You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Everyday use starts from the GitHub ZIP and a double-click. The repository stays small: the first launch downloads the matching app.
 
-```sh
-git clone https://github.com/Torres999/Patchover.git
-cd Patchover
-dotnet build Patchover.slnx
-dotnet test Patchover.slnx --filter "FullyQualifiedName!~BenchmarkTests"
-```
+1. Open the [Patchover GitHub page](https://github.com/Torres999/Patchover) and choose **Code → Download ZIP**.
+2. Unzip the download.
+3. Double-click the opener for your system:
+   - macOS: **Open Patchover.command**
+   - Windows: **Open Patchover.bat**
+4. Keep the network connected on the first launch. Patchover downloads the build for this computer, then opens.
 
-If the SDK is installed in `~/.dotnet`, run `export PATH="$HOME/.dotnet:$PATH"` in the current terminal first.
-
-Open the graphical interface from the app bundle produced by the build:
-
-```sh
-dotnet build src/Patchover.App
-open src/Patchover.App/bin/Debug/net10.0/Patchover.app
-```
-
-`dotnet run --project src/Patchover.App` starts a bare executable, so macOS shows the generic `exec` icon in the Dock.
-
-Publish a self-contained command-line binary for Apple Silicon or Intel:
-
-```sh
-dotnet publish src/Patchover.Cli -c Release -r osx-arm64 --self-contained
-dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
-```
-
-The published executable is named `patchover`. Local builds are unsigned, so Gatekeeper may block the first launch until you allow the app in System Settings → Privacy & Security.
+Later launches reuse the downloaded app. On macOS, if the system blocks the opener, right-click **Open Patchover.command** and choose **Open**. Local macOS builds are unsigned, so Gatekeeper may ask you to allow the app in System Settings → Privacy & Security.
 
 ## Requirements
 
-- macOS 15 or later
-- .NET 10 SDK to build from source
-- Apple Silicon or Intel; publish each architecture separately
+- macOS 15 or later, or Windows 10 or later
+- A network connection for the first double-click download
+- Apple Silicon, Intel, Windows x64, or Windows ARM64
 - The old folder must already exist
 - The new folder and the old folder must be different, and neither may sit inside the other
+- Copying symbolic links on Windows needs Developer Mode or an elevated process
+- Building from source needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ## Graphical interface
 
@@ -106,7 +89,11 @@ The published executable is named `patchover`. Local builds are unsigned, so Gat
 
 **History** shows earlier overwrite versions for a destination folder. **Ignore** lists the built-in rules and lets you add rules for the current session. **Settings** switches the interface between English and Simplified Chinese. The app starts in Simplified Chinese.
 
-Volume roots such as `/` and `/Volumes/MyDrive` cannot be used as the destination.
+## Settings
+
+Open **Settings** to switch the interface between English and Simplified Chinese. The language choice lasts for the current run.
+
+Volume roots such as `/`, `/Volumes/MyDrive`, and `C:\` cannot be used as the destination.
 
 ## Features
 
@@ -117,7 +104,7 @@ Volume roots such as `/` and `/Volumes/MyDrive` cannot be used as the destinatio
 - **History before replace.** An overwritten file is moved into `old-folder.patchover-backup/` first.
 - **Skip files that changed.** If a file changes after preview, Patchover skips it and reports the skip.
 - **Symbolic links.** Links are compared and copied as links.
-- **Ignore rules.** Built-in macOS metadata names are skipped. Extra rules use `.gitignore` syntax.
+- **Ignore rules.** Built-in macOS and Windows metadata names are skipped. Extra rules use `.gitignore` syntax.
 - **JSON and reports.** The command line can print JSON and write a report file.
 - **English and Simplified Chinese.** Switch the graphical interface in Settings.
 - **Session-only extras.** Custom ignore rules and the language choice last for the current run. Patchover stores no cache or configuration in the user library folders.
@@ -180,6 +167,10 @@ Default ignores:
 - `.Spotlight-V100`
 - `.Trashes`
 - `.fseventsd`
+- `Thumbs.db`
+- `desktop.ini`
+- `$RECYCLE.BIN`
+- `System Volume Information`
 
 Patchover also ignores its own temporary files, `.patchover-tmp-*`.
 
@@ -221,26 +212,58 @@ If the history folder cannot be created next to the destination, is not writable
 
 ## Limitations
 
-- This version runs on macOS 15+.
+- This version runs on macOS 15+ and Windows 10+.
 - Restore is a manual copy from the history folder.
 - Volume roots cannot be destinations.
 - If a copy fails after the old file was moved to history, that destination file may be missing until you copy it back or rerun.
 - Overwriting an `.app` bundle can break its internal code signature.
+- Windows copies symbolic links as symbolic links. Junctions are copied as directory symbolic links.
 
 ## Development
 
 ```text
 src/Patchover.Core         scan, compare, plan, execute, backup
-src/Patchover.Platform     macOS metadata, exclusive rename, locks, xattrs
+src/Patchover.Platform     filesystem metadata, exclusive rename, locks
 src/Patchover.Cli          command line
-src/Patchover.App          macOS graphical interface
+src/Patchover.App          graphical interface
 tests/Patchover.Core.Tests
 ```
 
 ```sh
+git clone https://github.com/Torres999/Patchover.git
+cd Patchover
 dotnet build Patchover.slnx
 dotnet test Patchover.slnx --filter "FullyQualifiedName!~BenchmarkTests"
 ```
+
+If the SDK is installed in `~/.dotnet` on macOS, run `export PATH="$HOME/.dotnet:$PATH"` in the current terminal first.
+
+On macOS, open the graphical interface from the app bundle produced by the build:
+
+```sh
+dotnet build src/Patchover.App
+open src/Patchover.App/bin/Debug/net10.0/Patchover.app
+```
+
+`dotnet run --project src/Patchover.App` starts a bare executable, so macOS shows the generic `exec` icon in the Dock.
+
+On Windows, start the graphical interface from the build output:
+
+```bat
+dotnet build src/Patchover.App
+src\Patchover.App\bin\Debug\net10.0\Patchover.exe
+```
+
+Publish a self-contained command-line binary:
+
+```sh
+dotnet publish src/Patchover.Cli -c Release -r osx-arm64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r osx-x64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r win-x64 --self-contained
+dotnet publish src/Patchover.Cli -c Release -r win-arm64 --self-contained
+```
+
+The published executable is named `patchover` on macOS and `patchover.exe` on Windows. Tagging `v*` publishes the double-click downloads to GitHub Releases.
 
 The 100,000-file benchmark is optional:
 
@@ -254,7 +277,7 @@ If Patchover saves you a careful overwrite, a ⭐ helps other people find it.
 
 ## Privacy
 
-Patchover compares and copies files on your Mac. It uploads nothing, collects no usage data, and sends no telemetry.
+Patchover compares and copies files on your computer. It uploads nothing, collects no usage data, and sends no telemetry.
 
 ## License
 

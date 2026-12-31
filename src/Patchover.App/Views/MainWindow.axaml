@@ -18,7 +18,7 @@
         ExtendClientAreaTitleBarHeightHint="-1"
         Background="Transparent"
         TransparencyLevelHint="Transparent"
-        TransparencyBackgroundFallback="#F5F5F7">
+        TransparencyBackgroundFallback="#EAF1FA">
   <Border Classes="shell">
     <Grid RowDefinitions="28,*">
       <Grid Grid.Row="0" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">

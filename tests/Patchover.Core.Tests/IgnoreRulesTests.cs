@@ -13,6 +13,8 @@ public class IgnoreRulesTests
         Assert.True(rules.IsIgnored("dir/.DS_Store", false));
         Assert.True(rules.IsIgnored("._foo", false));
         Assert.True(rules.IsIgnored(".Trashes", true));
+        Assert.True(rules.IsIgnored("Thumbs.db", false));
+        Assert.True(rules.IsIgnored("desktop.ini", false));
         Assert.True(rules.IsIgnored(".patchover-tmp-abc", false));
         Assert.False(rules.IsIgnored("readme.txt", false));
     }

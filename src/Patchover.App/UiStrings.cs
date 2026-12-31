@@ -41,7 +41,9 @@ public sealed class UiStrings : ObservableObject
     public string Cancel => T("取消", "Cancel");
     public string Execute => T("开始覆盖", "Overwrite");
     public string ExportReport => T("导出报告", "Export report");
-    public string OpenBackup => T("在 Finder 中显示", "Show in Finder");
+    public string OpenBackup => OperatingSystem.IsWindows()
+        ? T("在资源管理器中显示", "Show in Explorer")
+        : T("在 Finder 中显示", "Show in Finder");
     public string Retry => T("重新比较", "Compare again");
     public string AboutTagline => T("将新文件夹中的内容覆盖到旧文件夹。", "Overwrite the old folder with the contents of the new folder.");
     public string StarHint => T("如果它对你有帮助，欢迎在 GitHub 上点一个 Star。", "If this helps you, a Star on GitHub is welcome.");

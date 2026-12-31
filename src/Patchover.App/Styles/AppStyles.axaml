@@ -55,7 +55,14 @@
   </Style>
 
   <Style Selector="Border.shell">
-    <Setter Property="Background" Value="#E6F5F5F7" />
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#F2D9E9FF" />
+        <GradientStop Offset="0.34" Color="#F2EBE6FA" />
+        <GradientStop Offset="0.68" Color="#F2DFF3F1" />
+        <GradientStop Offset="1" Color="#F2E7F0FA" />
+      </LinearGradientBrush>
+    </Setter>
   </Style>
   <Style Selector="Border.sidebar">
     <Setter Property="Width" Value="196" />

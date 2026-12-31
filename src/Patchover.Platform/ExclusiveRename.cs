@@ -10,6 +10,11 @@ public sealed class ExclusiveRename : IExclusiveRename
 
     public bool TryRename(string source, string destination)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            return TryRenameWindows(source, destination);
+        }
+
         if (MacNative.renamex_np(source, destination, MacNative.RenameExcl) == 0)
         {
             return true;
@@ -29,9 +34,47 @@ public sealed class ExclusiveRename : IExclusiveRename
         throw new NativeException(destination, "独占改名", errno);
     }
 
+    private static bool TryRenameWindows(string source, string destination)
+    {
+        var fs = PlatformFileSystem.Create();
+        if (fs.ExistsNoFollow(destination))
+        {
+            return false;
+        }
+
+        try
+        {
+            var kind = fs.Lstat(source).Kind;
+            var directoryLink = kind == FileKind.SymbolicLink
+                && (File.GetAttributes(source) & FileAttributes.Directory) != 0;
+            if (kind == FileKind.Directory || directoryLink)
+            {
+                Directory.Move(source, destination);
+            }
+            else
+            {
+                File.Move(source, destination, overwrite: false);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (fs.ExistsNoFollow(destination))
+            {
+                return false;
+            }
+
+            var error = ex is UnauthorizedAccessException
+                ? Win32Native.ErrorAccessDenied
+                : Marshal.GetHRForException(ex) & 0xFFFF;
+            throw new NativeException(destination, "独占改名", error == 0 ? Win32Native.ErrorAccessDenied : error);
+        }
+    }
+
     private static bool FallbackExclusiveRename(string source, string destination)
     {
-        var fs = new UnixFileSystem();
+        var fs = PlatformFileSystem.Create();
         if (fs.ExistsNoFollow(destination))
         {
             return false;

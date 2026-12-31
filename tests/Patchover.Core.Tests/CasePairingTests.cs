@@ -10,7 +10,7 @@ public class CasePairingTests
     public void CaseInsensitiveVolumeTreatsDifferentCaseAsModified()
     {
         using var ws = new TempWorkspace();
-        var volume = new Patchover.Platform.UnixFileSystem().GetVolumeInfo(ws.Target);
+        var volume = Patchover.Platform.PlatformFileSystem.Create().GetVolumeInfo(ws.Target);
         if (volume.CaseSensitive)
         {
             return;

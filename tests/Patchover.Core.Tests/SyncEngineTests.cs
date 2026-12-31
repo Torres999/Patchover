@@ -28,7 +28,10 @@ public class SyncEngineTests
         ws.WriteSource("b.txt", "added");
         ws.WriteTarget("a.txt", "old");
         ws.WriteTarget("keep.txt", "keep");
-        File.SetUnixFileMode(Path.Combine(ws.Source, "a.txt"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Combine(ws.Source, "a.txt"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
 
         var report = new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
         Assert.Equal("success", report.Status);
@@ -37,8 +40,12 @@ public class SyncEngineTests
         Assert.Equal("keep", ws.ReadTarget("keep.txt"));
         Assert.NotNull(report.BackupDirectory);
         Assert.Equal("old", File.ReadAllText(Path.Combine(report.BackupDirectory!, "a.txt")));
-        var mode = File.GetUnixFileMode(Path.Combine(ws.Target, "a.txt"));
-        Assert.True(mode.HasFlag(UnixFileMode.UserExecute));
+        if (!OperatingSystem.IsWindows())
+        {
+            var mode = File.GetUnixFileMode(Path.Combine(ws.Target, "a.txt"));
+            Assert.True(mode.HasFlag(UnixFileMode.UserExecute));
+        }
+
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(report.BackupDirectory!)!, "manifests", report.BackupVersion + ".json")));
     }
 
@@ -90,12 +97,88 @@ public class SyncEngineTests
         using var ws = new TempWorkspace();
         var outside = Path.Combine(ws.Root, "outside.txt");
         File.WriteAllText(outside, "secret");
-        File.CreateSymbolicLink(Path.Combine(ws.Source, "link"), outside);
+        try
+        {
+            File.CreateSymbolicLink(Path.Combine(ws.Source, "link"), outside);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
         new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
         var dest = Path.Combine(ws.Target, "link");
-        Assert.Equal(FileKind.SymbolicLink, new UnixFileSystem().Lstat(dest).Kind);
-        Assert.Equal(outside, new UnixFileSystem().ReadLink(dest));
+        var fs = PlatformFileSystem.Create();
+        Assert.Equal(FileKind.SymbolicLink, fs.Lstat(dest).Kind);
+        var linkTarget = fs.ReadLink(dest);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(Path.GetFullPath(outside), Path.GetFullPath(linkTarget), ignoreCase: true);
+        }
+        else
+        {
+            Assert.Equal(outside, linkTarget);
+        }
+
         Assert.Equal("secret", File.ReadAllText(outside));
+    }
+
+    [Fact]
+    public void DirectorySymlinkIsCopiedAsLink()
+    {
+        using var ws = new TempWorkspace();
+        var outside = Path.Combine(ws.Root, "outside-dir");
+        Directory.CreateDirectory(outside);
+        File.WriteAllText(Path.Combine(outside, "a.txt"), "secret");
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(ws.Source, "linkdir"), outside);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        var dest = Path.Combine(ws.Target, "linkdir");
+        var fs = PlatformFileSystem.Create();
+        Assert.Equal(FileKind.SymbolicLink, fs.Lstat(dest).Kind);
+        var linkTarget = fs.ReadLink(dest);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(Path.GetFullPath(outside), Path.GetFullPath(linkTarget), ignoreCase: true);
+            var attrs = File.GetAttributes(dest);
+            Assert.True(attrs.HasFlag(FileAttributes.ReparsePoint));
+            Assert.True(attrs.HasFlag(FileAttributes.Directory));
+        }
+        else
+        {
+            Assert.Equal(outside, linkTarget);
+        }
+
+        Assert.Equal("secret", File.ReadAllText(Path.Combine(outside, "a.txt")));
+    }
+
+    [Fact]
+    public void ReadOnlyTargetFileCanBeOverwritten()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteSource("a.txt", "new");
+        ws.WriteTarget("a.txt", "old");
+        var dest = Path.Combine(ws.Target, "a.txt");
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(dest, File.GetAttributes(dest) | FileAttributes.ReadOnly);
+        }
+        else
+        {
+            File.SetUnixFileMode(dest, UnixFileMode.UserRead);
+        }
+
+        var report = new SyncEngine().Apply(new SyncOptions { Source = ws.Source, Target = ws.Target });
+        Assert.Equal("success", report.Status);
+        Assert.Equal("new", ws.ReadTarget("a.txt"));
+        Assert.Equal("old", File.ReadAllText(Path.Combine(report.BackupDirectory!, "a.txt")));
     }
 
     [Fact]
@@ -135,6 +218,11 @@ public class SyncEngineTests
         var locked = Path.Combine(ws.Source, "locked");
         Directory.CreateDirectory(locked);
         File.WriteAllText(Path.Combine(locked, "a.txt"), "a");
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         File.SetUnixFileMode(locked, UnixFileMode.None);
         try
         {
@@ -154,7 +242,11 @@ public class SyncEngineTests
         using var ws = new TempWorkspace();
         var trashes = Path.Combine(ws.Source, ".Trashes");
         Directory.CreateDirectory(trashes);
-        File.SetUnixFileMode(trashes, UnixFileMode.None);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(trashes, UnixFileMode.None);
+        }
+
         try
         {
             var preview = new SyncEngine().Preview(new SyncOptions { Source = ws.Source, Target = ws.Target });
@@ -162,7 +254,10 @@ public class SyncEngineTests
         }
         finally
         {
-            File.SetUnixFileMode(trashes, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(trashes, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
     }
 

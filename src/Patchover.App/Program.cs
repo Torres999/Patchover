@@ -14,11 +14,14 @@ public static class Program
             .UsePlatformDetect()
             .With(new FontManagerOptions
             {
-                DefaultFamilyName = "System Font",
+                DefaultFamilyName = OperatingSystem.IsWindows() ? "Segoe UI" : "System Font",
                 FontFallbacks =
                 [
                     new FontFallback { FontFamily = new FontFamily("PingFang SC") },
                     new FontFallback { FontFamily = new FontFamily("Hiragino Sans GB") },
+                    new FontFallback { FontFamily = new FontFamily("Microsoft YaHei UI") },
+                    new FontFallback { FontFamily = new FontFamily("Microsoft YaHei") },
+                    new FontFallback { FontFamily = new FontFamily("Segoe UI") },
                 ],
             })
             .LogToTrace();

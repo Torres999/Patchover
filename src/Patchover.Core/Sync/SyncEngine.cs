@@ -10,7 +10,7 @@ namespace Patchover.Core.Sync;
 
 public sealed class SyncEngine
 {
-    private readonly UnixFileSystem _fs;
+    private readonly IFileSystem _fs;
     private readonly Scanner _scanner;
     private readonly Comparer _comparer;
     private readonly Planner _planner;
@@ -19,7 +19,7 @@ public sealed class SyncEngine
 
     public SyncEngine()
     {
-        _fs = new UnixFileSystem();
+        _fs = PlatformFileSystem.Create();
         _scanner = new Scanner(_fs);
         _comparer = new Comparer();
         _planner = new Planner();
@@ -61,7 +61,7 @@ public sealed class SyncEngine
     {
         var sourceReal = ResolveExistingDirectory(source, "源");
         var targetReal = ValidateTargetOnly(target);
-        if (string.Equals(sourceReal, targetReal, StringComparison.Ordinal))
+        if (PathUtil.EqualsPath(sourceReal, targetReal))
         {
             throw new PatchoverException("源和目标是同一个文件夹，已拒绝执行。", ExitCode.UsageError, targetReal);
         }
@@ -127,9 +127,5 @@ public sealed class SyncEngine
         return real;
     }
 
-    private static bool IsNested(string parent, string child)
-    {
-        var prefix = parent.TrimEnd('/') + "/";
-        return child.StartsWith(prefix, StringComparison.Ordinal);
-    }
+    private static bool IsNested(string parent, string child) => PathUtil.IsNested(parent, child);
 }

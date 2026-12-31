@@ -5,9 +5,9 @@ namespace Patchover.Core.Scan;
 
 public sealed class Scanner
 {
-    private readonly UnixFileSystem _fs;
+    private readonly IFileSystem _fs;
 
-    public Scanner(UnixFileSystem fs) => _fs = fs;
+    public Scanner(IFileSystem fs) => _fs = fs;
 
     public ScanResult Scan(string root, IgnoreRules ignore)
     {
@@ -90,6 +90,15 @@ public sealed class Scanner
                     $"文件名超过 255 字节：{child.Name}",
                     ExitCode.Aborted,
                     Path.Combine(absDir, child.Name));
+            }
+
+            if (OperatingSystem.IsWindows() && PathUtil.IsReservedWindowsName(child.Name))
+            {
+                throw new PatchoverException(
+                    $"不支持 Windows 保留名称：{child.Name}",
+                    ExitCode.Aborted,
+                    Path.Combine(absDir, child.Name),
+                    "请先重命名或移走 CON、NUL、COM1 这类名称后再试。");
             }
 
             var rel = relative.Length == 0 ? child.Name : relative + "/" + child.Name;

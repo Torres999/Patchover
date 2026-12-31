@@ -8,11 +8,11 @@ namespace Patchover.Core.Execute;
 
 public sealed class Executor
 {
-    private readonly UnixFileSystem _fs;
+    private readonly IFileSystem _fs;
     private readonly IExclusiveRename _rename;
     private readonly BackupStore _backup;
 
-    public Executor(UnixFileSystem fs, IExclusiveRename rename, BackupStore backup)
+    public Executor(IFileSystem fs, IExclusiveRename rename, BackupStore backup)
     {
         _fs = fs;
         _rename = rename;
@@ -157,6 +157,7 @@ public sealed class Executor
             var snap = _fs.Lstat(path);
             if (snap.Kind == FileKind.Directory)
             {
+                PlatformFileSystem.PrepareDelete(path);
                 Directory.Delete(path, recursive: true);
             }
             else
@@ -434,11 +435,23 @@ public sealed class Executor
         }
     }
 
+    private static bool IsDirectoryLink(string path)
+    {
+        try
+        {
+            return (File.GetAttributes(path) & FileAttributes.Directory) != 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private void CopyLeaf(Scan.ScanEntry source, string tmp, CancellationToken cancellationToken)
     {
         if (source.Snapshot.Kind == FileKind.SymbolicLink)
         {
-            _fs.CreateSymlink(source.Snapshot.LinkTarget ?? "", tmp);
+            _fs.CreateSymlink(source.Snapshot.LinkTarget ?? "", tmp, IsDirectoryLink(source.AbsolutePath));
             _fs.CopyMetadata(source.AbsolutePath, tmp, FileKind.SymbolicLink);
             return;
         }

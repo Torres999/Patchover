@@ -15,8 +15,22 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyPlatformChrome();
         MacWindowChrome.ApplyGlass(this);
         AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Bubble);
+    }
+
+    private void ApplyPlatformChrome()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        ExtendClientAreaToDecorationsHint = false;
+        ExtendClientAreaTitleBarHeightHint = 0;
+        TransparencyLevelHint = [WindowTransparencyLevel.None];
+        Background = Avalonia.Media.Brush.Parse("#EAF1FA");
     }
 
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)

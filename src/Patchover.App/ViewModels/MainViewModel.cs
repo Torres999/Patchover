@@ -130,7 +130,9 @@ public partial class MainViewModel : ObservableObject
     public bool SourceEmpty => string.IsNullOrWhiteSpace(SourcePath);
     public bool TargetEmpty => string.IsNullOrWhiteSpace(TargetPath);
     public bool CanCompare => !IsBusy && !SourceEmpty && !TargetEmpty;
-    public Thickness SidebarToggleMargin => SidebarVisible ? new Thickness(174, 0, 0, 0) : new Thickness(78, 0, 0, 0);
+    public Thickness SidebarToggleMargin => OperatingSystem.IsWindows()
+        ? new Thickness(12, 0, 0, 0)
+        : SidebarVisible ? new Thickness(174, 0, 0, 0) : new Thickness(78, 0, 0, 0);
     public string SidebarToggleTip => SidebarVisible ? Loc.HideSidebar : Loc.ShowSidebar;
     public string SourceDisplay => SourceEmpty ? Loc.PickOrDrop : SourcePath;
     public string TargetDisplay => TargetEmpty ? Loc.PickOrDrop : TargetPath;
@@ -489,12 +491,12 @@ public partial class MainViewModel : ObservableObject
     private void OpenBackupFolder()
     {
         var path = SelectedBackup?.Directory
-            ?? (string.IsNullOrWhiteSpace(BackupTarget) ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(BackupTarget))!, Path.GetFileName(Path.GetFullPath(BackupTarget).TrimEnd('/')) + ".patchover-backup"));
+            ?? (string.IsNullOrWhiteSpace(BackupTarget) ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(BackupTarget))!, Path.GetFileName(Path.GetFullPath(BackupTarget).TrimEnd('/', '\\')) + ".patchover-backup"));
         if (path is null || !Directory.Exists(path) && !Directory.Exists(Path.GetDirectoryName(path)))
         {
             if (!string.IsNullOrWhiteSpace(TargetPath))
             {
-                path = Path.Combine(Path.GetDirectoryName(_preview?.Compare.Target.Root ?? TargetPath)!, Path.GetFileName((_preview?.Compare.Target.Root ?? TargetPath).TrimEnd('/')) + ".patchover-backup");
+                path = Path.Combine(Path.GetDirectoryName(_preview?.Compare.Target.Root ?? TargetPath)!, Path.GetFileName((_preview?.Compare.Target.Root ?? TargetPath).TrimEnd('/', '\\')) + ".patchover-backup");
             }
         }
 
@@ -744,8 +746,16 @@ public partial class MainViewModel : ObservableObject
         return folders.Count > 0 ? folders[0].Path.LocalPath : null;
     }
 
-    private static void OpenUrl(string url) =>
-        Process.Start(new ProcessStartInfo("open", url) { UseShellExecute = false });
+    private static void OpenUrl(string url)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            Process.Start(new ProcessStartInfo("open", url) { UseShellExecute = false });
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
 
     private static async Task<bool> TryStarWithGhAsync()
     {
@@ -790,6 +800,18 @@ public partial class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(home))
         {
             yield return Path.Combine(home, ".local/bin/gh");
+        }
+
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (!string.IsNullOrWhiteSpace(programFiles))
+        {
+            yield return Path.Combine(programFiles, "GitHub CLI", "gh.exe");
+        }
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData))
+        {
+            yield return Path.Combine(localAppData, "GitHub CLI", "gh.exe");
         }
     }
 

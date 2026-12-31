@@ -5,6 +5,8 @@
     <ApplicationTitle>Patchover</ApplicationTitle>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.2" />
@@ -28,12 +30,14 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <None Include="Assets/draw-icon.swift" />
+    <None Include="Assets/AppIcon.ico" />
     <None Include="Mac/Info.plist" />
+    <None Include="app.manifest" />
   </ItemGroup>
-  <Target Name="CreateMacAppBundle" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+  <Target Name="CreateMacAppBundle" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX')) And ('$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('osx')))">
     <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../eng/make-macos-app.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(TargetDir)'))&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(Version)&quot;" />
   </Target>
-  <Target Name="CreateMacAppBundlePublish" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+  <Target Name="CreateMacAppBundlePublish" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX')) And ('$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('osx')))">
     <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../eng/make-macos-app.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(Version)&quot;" />
   </Target>
 </Project>
